@@ -49,7 +49,7 @@ class Liberator
 			$property->setAccessible(true);
 		}
 
-		return /* $property->isInitialized($this->object) &&*/ $property->getValue($this->object) !== null;
+		return $property->isInitialized($this->object) && $property->getValue($this->object) !== null;
 	}
 
 	public function __get(string $name): mixed
