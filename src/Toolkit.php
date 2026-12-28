@@ -3,6 +3,7 @@
 namespace Contributte\Tester;
 
 use Closure;
+use Throwable;
 
 class Toolkit
 {
@@ -49,7 +50,19 @@ class Toolkit
 			$cb();
 		}
 
-		$function();
+		try {
+			$function();
+		} catch (Throwable $e) {
+			foreach (self::$tearDown as $cb) {
+				try {
+					$cb();
+				} catch (Throwable) {
+					// Failure of the test must not be hidden
+				}
+			}
+
+			throw $e;
+		}
 
 		foreach (self::$tearDown as $cb) {
 			$cb();
