@@ -61,3 +61,43 @@ Toolkit::test(function (): void {
 	FileSystem::rmdir($dir);
 	Assert::false(file_exists($dir));
 });
+
+// Directory which cannot be created
+Toolkit::test(function (): void {
+	$file = Environment::getTestDir() . '/file.txt';
+	touch($file);
+
+	Assert::exception(fn () => FileSystem::mkdir($file), RuntimeException::class, "Unable to create directory '%a%file.txt'. %a%");
+	Assert::exception(fn () => FileSystem::mkdir($file . '/dir'), RuntimeException::class, "Unable to create directory '%a%file.txt/dir'. %a%");
+});
+
+// Link to missing target and missing parent
+Toolkit::test(function (): void {
+	$dir = Environment::getTestDir() . '/mkdir';
+	FileSystem::mkdir($dir);
+	symlink($dir . '/missing', $dir . '/broken-link');
+
+	Assert::exception(fn () => FileSystem::mkdir($dir . '/broken-link'), RuntimeException::class, "Unable to create directory '%a%broken-link'. %a%");
+	Assert::exception(fn () => FileSystem::mkdir($dir . '/parent/child', 0777, false), RuntimeException::class, "Unable to create directory '%a%parent/child'. %a%");
+	Assert::false(file_exists($dir . '/parent'));
+});
+
+// Directory is created including its parents, existing one is kept
+Toolkit::test(function (): void {
+	$dir = Environment::getTestDir() . '/created/parent/child';
+
+	FileSystem::mkdir($dir);
+	touch($dir . '/file.txt');
+	FileSystem::mkdir($dir);
+
+	Assert::true(is_file($dir . '/file.txt'));
+});
+
+// Name with characters of format
+Toolkit::test(function (): void {
+	$file = Environment::getTestDir() . '/100%s.txt';
+	touch($file);
+
+	$exception = Assert::exception(fn () => FileSystem::mkdir($file), RuntimeException::class);
+	Assert::contains(sprintf("Unable to create directory '%s'. ", $file), $exception->getMessage());
+});

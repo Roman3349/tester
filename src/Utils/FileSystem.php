@@ -37,8 +37,8 @@ class FileSystem
 			clearstatcache(true, $dir);
 			$error = error_get_last();
 
-			if (is_dir($dir) === false && !file_exists($dir) === false) {
-				throw new RuntimeException(sprintf("Unable to create directory '%s'. " . ($error !== null ? $error['message'] : 'unknown error'), $dir));
+			if (is_dir($dir) === false) {
+				throw new RuntimeException(sprintf("Unable to create directory '%s'. %s", $dir, $error !== null ? $error['message'] : 'unknown error'));
 			}
 		}
 	}
