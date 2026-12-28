@@ -20,10 +20,13 @@ class FileSystem
 
 		/** @var SplFileInfo $entry */
 		foreach ($iterator as $entry) {
-			if ($entry->isDir()) {
-				@rmdir((string) $entry->getRealPath());
-			} else {
-				@unlink((string) $entry->getRealPath());
+			$path = $entry->getPathname();
+
+			// Symbolic links are removed themselves, their targets are kept
+			if ($entry->isDir() && !$entry->isLink()) {
+				@rmdir($path);
+			} elseif (!@unlink($path) && $entry->isLink()) {
+				@rmdir($path); // Symbolic link to directory on Windows
 			}
 		}
 	}
