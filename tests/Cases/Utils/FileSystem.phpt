@@ -93,6 +93,39 @@ Toolkit::test(function (): void {
 	Assert::true(is_file($dir . '/file.txt'));
 });
 
+// Directory created by another process in the meantime
+Toolkit::test(function (): void {
+	$wrapper = new class {
+
+		public static bool $created = false;
+
+		/** @var resource|null */
+		public $context;
+
+		public function mkdir(string $path, int $mode, int $options): bool
+		{
+			// Another process was faster
+			self::$created = true;
+
+			return false;
+		}
+
+		/**
+		 * @return array{mode: int}|false
+		 */
+		public function url_stat(string $path, int $flags): array|false // @phpcs:ignore Generic.NamingConventions.CamelCapsFunctionName, PSR1.Methods.CamelCapsMethodName
+		{
+			return self::$created ? ['mode' => 0040777] : false;
+		}
+
+	};
+	stream_wrapper_register('concurrent', $wrapper::class);
+
+	Assert::false(is_dir('concurrent://logs'));
+	FileSystem::mkdir('concurrent://logs');
+	Assert::true(is_dir('concurrent://logs'));
+});
+
 // Name with characters of format
 Toolkit::test(function (): void {
 	$file = Environment::getTestDir() . '/100%s.txt';
